@@ -9,11 +9,25 @@ function SubmitReport(){
   const [poc,setPoc] = useState("");
   const [severity,setSeverity] = useState("Low");
 
-  const submit = async ()=>{
+  const submit = async ()=>{ 
+
+    // ✅ VALIDATION (กัน 400)
+    if(!title || !type || !description || !poc){
+      alert("Please fill all fields");
+      return;
+    }
 
     try{
 
-      await API.post("/submit-report",{
+      const token = localStorage.getItem("token");
+
+      if(!token){
+        alert("Please login first");
+        return;
+      }
+
+      // ✅ DEBUG ดูค่าที่ส่ง
+      console.log({
         title,
         type,
         description,
@@ -21,8 +35,24 @@ function SubmitReport(){
         severity
       });
 
+      await API.post("/submit-report",
+        {
+          title,
+          type,
+          description,
+          poc,
+          severity
+        },
+        {
+          headers:{
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
       alert("Report submitted successfully");
 
+      // reset form
       setTitle("");
       setType("");
       setDescription("");
@@ -31,6 +61,7 @@ function SubmitReport(){
 
     }catch(err){
 
+      console.log(err.response?.data); // 🔥 ดู error จริง
       alert("Submit failed");
 
     }
@@ -61,49 +92,16 @@ function SubmitReport(){
           onChange={(e)=>setType(e.target.value)}
           style={input}
         >
-
-          <option value="">Select OWASP Category</option>
-
-          <option value="A01 Broken Access Control">
-            A01 Broken Access Control
-          </option>
-
-          <option value="A02 Cryptographic Failures">
-            A02 Cryptographic Failures
-          </option>
-
-          <option value="A03 Injection">
-            A03 Injection
-          </option>
-
-          <option value="A04 Insecure Design">
-            A04 Insecure Design
-          </option>
-
-          <option value="A05 Security Misconfiguration">
-            A05 Security Misconfiguration
-          </option>
-
-          <option value="A06 Vulnerable Components">
-            A06 Vulnerable Components
-          </option>
-
-          <option value="A07 Identification Failures">
-            A07 Identification & Authentication Failures
-          </option>
-
-          <option value="A08 Software Integrity Failures">
-            A08 Software & Data Integrity Failures
-          </option>
-
-          <option value="A09 Logging Failures">
-            A09 Security Logging & Monitoring Failures
-          </option>
-
-          <option value="A10 SSRF">
-            A10 Server-Side Request Forgery
-          </option>
-
+          <option value="A01">A01 Broken Access Control</option>
+          <option value="A02">A02 Cryptographic Failures</option>
+          <option value="A03">A03 Injection</option>
+          <option value="A04">A04 Insecure Design</option>
+          <option value="A05">A05 Security Misconfiguration</option>
+          <option value="A06">A06 Vulnerable Components</option>
+          <option value="A07">A07 Identification & Authentication Failures</option>
+          <option value="A08">A08 Software & Data Integrity Failures</option>
+          <option value="A09">A09 Security Logging & Monitoring Failures</option>
+          <option value="A10">A10 Server-Side Request Forgery</option>
         </select>
 
         <br/><br/>
@@ -137,12 +135,10 @@ function SubmitReport(){
           onChange={(e)=>setSeverity(e.target.value)}
           style={input}
         >
-
           <option value="Low">Low</option>
           <option value="Medium">Medium</option>
           <option value="High">High</option>
           <option value="Critical">Critical</option>
-
         </select>
 
         <br/><br/>

@@ -8,75 +8,74 @@ function ReportDetails(){
   const { id } = useParams();
 
   const [report,setReport] = useState(null);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
 
   useEffect(()=>{
-
     loadReport();
-
   },[id]);
 
   const loadReport = async ()=>{
 
     try{
 
-      const res = await API.get(`/report/${id}`);
-      
+      const token = localStorage.getItem("token");
+
+      if(!token){
+        setError("Please login first");
+        setLoading(false);
+        return;
+      }
+
+      const res = await API.get(`/report/${id}`,{
+        headers:{
+          Authorization:`Bearer ${token}`
+        }
+      });
+
+      // ✅ API ส่ง object มาอยู่แล้ว
       setReport(res.data);
-
-      const found = res.data.find((r)=>r.id === Number(id));
-
-      setReport(found);
 
     }catch(err){
 
-      console.log(err);
+      console.log(err.response?.data);
 
+      if(err.response?.status === 403){
+        setError("Access denied");
+      }else if(err.response?.status === 401){
+        setError("Unauthorized");
+      }else{
+        setError("Failed to load report");
+      }
+
+    }finally{
+      setLoading(false);
     }
 
   };
 
-  if(!report){
-    return <div>Loading...</div>;
+  // 🔄 loading state
+  if(loading){
+    return <div style={{padding:"20px"}}>Loading...</div>;
   }
 
-  return(
+  // ❌ error state
+  if(error){
+    return <div style={{padding:"20px", color:"red"}}>{error}</div>;
+  }
 
-    <div style={{padding:"20px"}}>
+  // 🧠 กัน null
+  if(!report){
+    return <div style={{padding:"20px"}}>No data</div>;
+  }
 
-      <h2>Report Details</h2>
-
-      <p><b>Title:</b> {report.title}</p>
-      <p><b>Type:</b> {report.type}</p>
-      <p><b>Severity:</b> {report.severity}</p>
-      <p><b>Status:</b> {report.status}</p>
-
-      <p><b>Description:</b></p>
-
-      <div style={{
-        border:"1px solid gray",
-        padding:"10px"
-      }}>
-        {report.description}
-      </div>
-
-      <br/>
-
-      <p><b>Proof of Concept:</b></p>
-
-      <div style={{
-        border:"1px solid gray",
-        padding:"10px"
-      }}>
-        {report.poc}
-      </div>
-
-      <br/><br/>
-
-      <ChatBox reportId={id}/>
-
-    </div>
-
-  );
+  // 🎨 severity color (pro look)
+  const severityColor = {
+    Low: "#22c55e",
+    Medium: "#f59e0b",
+    High: "#ef4444",
+    Critical: "#a855f7"
+  };
 
   return(
 
@@ -93,40 +92,44 @@ function ReportDetails(){
       </p>
 
       <p>
-        <b>Severity:</b> {report.severity}
+        <b>Severity:</b>{" "}
+        <span style={{color: severityColor[report.severity]}}>
+          {report.severity}
+        </span>
       </p>
 
       <p>
-        <b>Status:</b> {report.status}
+        <b>Status:</b> {report.status || "Open"}
       </p>
 
-      <p>
-        <b>Description:</b>
-      </p>
+      <p><b>Description:</b></p>
 
       <div style={{
         border:"1px solid gray",
-        padding:"10px"
+        padding:"10px",
+        borderRadius:"6px",
+        background:"#020617"
       }}>
         {report.description}
       </div>
 
       <br/>
 
-      <p>
-        <b>Proof of Concept:</b>
-      </p>
+      <p><b>Proof of Concept:</b></p>
 
       <div style={{
         border:"1px solid gray",
-        padding:"10px"
+        padding:"10px",
+        borderRadius:"6px",
+        background:"#020617"
       }}>
         {report.poc}
       </div>
 
       <br/><br/>
 
-      <ChatBox reportId={id} />
+      {/* 💬 Chat */}
+      <ChatBox reportId={id}/>
 
     </div>
 

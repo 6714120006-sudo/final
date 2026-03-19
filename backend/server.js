@@ -16,10 +16,6 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 app.use(helmet());
-app.get("/test-header", (req, res) => {
-  res.send("test");
-});
-
 
 const SECRET_KEY = process.env.JWT_SECRET || "secretkey";
 
@@ -28,7 +24,6 @@ const SECRET_KEY = process.env.JWT_SECRET || "secretkey";
 ============================== */
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-
   max: 5,
   message: "Too many login attempts"
 });
@@ -78,7 +73,10 @@ async (req, res) => {
       "INSERT INTO users (username,email,password) VALUES (?,?,?)",
       [username, email, hash],
       (err) => {
-        if (err) return res.status(500).json(err);
+        if (err) {
+          console.log("REGISTER ERROR:", err);
+          return res.status(500).json({ error: err.message });
+        }
         res.json({ message: "Register success" });
       }
     );
@@ -116,8 +114,15 @@ app.post("/login", loginLimiter, (req, res) => {
       if (!valid)
         return res.status(401).json({ message: "Wrong password" });
 
+      // 🔥 กำหนด role
+      let role = "user";
+
+      if (user.email === "admin@test.com") {
+        role = "admin";
+      }
+
       const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role },
+        { id: user.id, email: user.email, role },
         SECRET_KEY,
         { expiresIn: "1h" }
       );
@@ -276,7 +281,7 @@ io.on("connection", (socket) => {
     if (!data.reportId || !data.message) return;
 
     io.to(String(data.reportId)).emit("receiveMessage", {
-      user: socket.user.username,
+      user: socket.user.email,
       message: xss(data.message),
       time: new Date()
     });
